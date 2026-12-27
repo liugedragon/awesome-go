@@ -819,6 +819,7 @@
 
   function modalRender(pkgs) {
     var q = modal.input.value;
+    modal.renderedQuery = q;
     var items = [];
     if (!pkgs) {
       items.push(modalMessage("Search is unavailable right now."));
@@ -841,7 +842,9 @@
       return;
     }
     loadPackages().then(function (pkgs) {
-      if (token === modal.token) modalRender(pkgs);
+      if (token !== modal.token) return;
+      modal.packages = pkgs;
+      modalRender(pkgs);
     });
   }
 
@@ -863,6 +866,7 @@
   }
 
   function modalKey(e) {
+    if (e.isComposing || e.keyCode === 229) return;
     var key = e.key;
     if (key === "Escape") {
       e.preventDefault();
@@ -871,6 +875,9 @@
       e.preventDefault();
       modalSetActive(modal.active + (key === "ArrowDown" ? 1 : -1));
     } else if (key === "Enter") {
+      // Enter can beat the input debounce. Keep the selection for an unchanged query.
+      if (modal.packages && modal.renderedQuery !== modal.input.value)
+        modalRender(modal.packages);
       var a = modalAnchors()[modal.active];
       if (a) {
         e.preventDefault();
@@ -911,6 +918,8 @@
       input: input,
       list: list,
       active: -1,
+      packages: null,
+      renderedQuery: "",
       token: 0,
       lastFocus: null,
     };
