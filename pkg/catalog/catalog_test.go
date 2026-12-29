@@ -239,6 +239,23 @@ func TestStatusBoundaries(t *testing.T) {
 	}
 }
 
+func TestStatusUsesUTCDate(t *testing.T) {
+	// The daily build runs at 06:17 UTC. On this date it is still leap day in UTC-8.
+	build := time.Date(2024, 3, 1, 6, 17, 0, 0, time.UTC)
+	for _, now := range []time.Time{build, build.In(time.FixedZone("UTC-8", -8*60*60))} {
+		for _, tc := range []struct{ lastPush, want string }{
+			{"2023-03-01", StatusActive},
+			{"2023-02-28", StatusQuiet},
+			{"2022-03-01", StatusQuiet},
+			{"2022-02-28", StatusStale},
+		} {
+			if got := Status(&RepoMeta{LastPush: tc.lastPush}, now); got != tc.want {
+				t.Errorf("Status(%s, %v) = %s, want %s", tc.lastPush, now, got, tc.want)
+			}
+		}
+	}
+}
+
 func TestEnrichAlternatives(t *testing.T) {
 	c := &Catalog{}
 	add := func(title, cat string, meta *RepoMeta) *Project {

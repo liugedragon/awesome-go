@@ -35,10 +35,12 @@ func Status(meta *RepoMeta, now time.Time) string {
 		return StatusUnknown
 	}
 
+	// LastPush is a date. Compare whole UTC days, as the active filter on the site does.
+	today := now.UTC().Truncate(24 * time.Hour)
 	switch {
-	case !pushed.Before(now.AddDate(-1, 0, 0)):
+	case !pushed.Before(today.AddDate(-1, 0, 0)):
 		return StatusActive
-	case !pushed.Before(now.AddDate(-2, 0, 0)):
+	case !pushed.Before(today.AddDate(-2, 0, 0)):
 		return StatusQuiet
 	default:
 		return StatusStale
